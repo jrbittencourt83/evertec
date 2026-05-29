@@ -1,0 +1,16 @@
+program DelphidoZero;
+
+uses
+  Vcl.Forms,
+  DelphidoZero.View.Principal in 'View\DelphidoZero.View.Principal.pas' {FormPrincipal},
+  DelphidoZero.View.Clientes in 'View\DelphidoZero.View.Clientes.pas' {FormClientes},
+  DelphidoZero.Controller.Clientes in 'Controller\DelphidoZero.Controller.Clientes.pas';
+
+{$R *.res}
+
+begin
+  Application.Initialize;
+  Application.MainFormOnTaskbar := True;
+  Application.CreateForm(TFormPrincipal, FormPrincipal);
+  Application.Run;
+end.

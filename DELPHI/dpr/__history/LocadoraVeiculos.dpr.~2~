@@ -1,0 +1,24 @@
+program LocadoraVeiculos;
+
+uses
+  Vcl.Forms,
+  Locadora.Model.ListagemVeiculos in '..\pas\Model\Entity\Locadora.Model.ListagemVeiculos.pas' {frmListagemVeiculos},
+  ufrmCadastroVeiculos in '..\ufrmCadastroVeiculos.pas' {frmCadastroVeiculos},
+  uVeiculo in '..\uVeiculo.pas',
+  uVeiculo.Interfaces in '..\uVeiculo.Interfaces.pas',
+  uVeiculo.Factory in '..\uVeiculo.Factory.pas',
+  uVeiculo.Repository in '..\uVeiculo.Repository.pas',
+  uVeiculo.Controller in '..\uVeiculo.Controller.pas',
+  uDataModule in '..\uDataModule.pas' {dmVeiculo: TDataModule};
+
+{$R *.res}
+
+begin
+  Application.Initialize;
+  Application.MainFormOnTaskbar := True;
+  Application.CreateForm(TdmVeiculo, dmVeiculo);
+  Application.CreateForm(TfrmListagemVeiculos, frmListagemVeiculos);
+  Application.Run;
+end.
+
+

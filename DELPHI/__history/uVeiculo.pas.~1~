@@ -1,0 +1,168 @@
+unit uVeiculo;
+
+interface
+
+uses
+  System.SysUtils, System.RegularExpressions;
+
+type
+  { Classe base abstrata para todos os veículos }
+  TVeiculo = class
+  private
+    FId: Integer;
+    FPlaca: string;
+    FMarca: string;
+    FModelo: string;
+    FAno: Integer;
+    FValorDiaria: Currency;
+  public
+    constructor Create; virtual;
+    
+    { Métodos abstratos e virtuais }
+    function CalcularSeguro: Currency; virtual; abstract;
+    function GetDescricao: string; virtual;
+    function ValidarPlaca: Boolean;
+
+    { Propriedades expostas }
+    property Id: Integer read FId write FId;
+    property Placa: string read FPlaca write FPlaca;
+    property Marca: string read FMarca write FMarca;
+    property Modelo: string read FModelo write FModelo;
+    property Ano: Integer read FAno write FAno;
+    property ValorDiaria: Currency read FValorDiaria write FValorDiaria;
+  end;
+
+  { Subclasse TCarro }
+  TCarro = class(TVeiculo)
+  private
+    FQtdPortas: Integer;
+  public
+    constructor Create; override;
+    function CalcularSeguro: Currency; override;
+    function GetDescricao: string; override;
+
+    property QtdPortas: Integer read FQtdPortas write FQtdPortas;
+  end;
+
+  { Subclasse TMoto }
+  TMoto = class(TVeiculo)
+  private
+    FCilindradas: Integer;
+  public
+    constructor Create; override;
+    function CalcularSeguro: Currency; override;
+    function GetDescricao: string; override;
+
+    property Cilindradas: Integer read FCilindradas write FCilindradas;
+  end;
+
+  { Subclasse TCaminhao }
+  TCaminhao = class(TVeiculo)
+  private
+    FCargaMaxima: Double;
+  public
+    constructor Create; override;
+    function CalcularSeguro: Currency; override;
+    function GetDescricao: string; override;
+
+    property CargaMaxima: Double read FCargaMaxima write FCargaMaxima;
+  end;
+
+implementation
+
+{ TVeiculo }
+
+constructor TVeiculo.Create;
+begin
+  inherited Create;
+  FId := 0;
+  FPlaca := '';
+  FMarca := '';
+  FModelo := '';
+  FAno := 0;
+  FValorDiaria := 0;
+end;
+
+function TVeiculo.GetDescricao: string;
+begin
+  Result := Format('%s %s (%d) - Placa: %s', [FMarca, FModelo, FAno, FPlaca]);
+end;
+
+function TVeiculo.ValidarPlaca: Boolean;
+var
+  LPlacaLimpa: string;
+begin
+  // Remove espaços em branco, hífens e coloca em maiúsculas
+  LPlacaLimpa := StringReplace(Trim(FPlaca), '-', '', [rfReplaceAll]).ToUpper;
+  
+  // Placa padrão antigo sem hífen: ABC1234
+  // Expressão regular: ^[A-Z]{3}[0-9]{4}$
+  if TRegEx.IsMatch(LPlacaLimpa, '^[A-Z]{3}[0-9]{4}$') then
+    Exit(True);
+
+  // Placa padrão Mercosul: ABC1D23 (Letras nas posições 1, 2, 3 e 5, números nas posições 4, 6 e 7)
+  // Expressão regular: ^[A-Z]{3}[0-9][A-Z][0-9]{2}$
+  if TRegEx.IsMatch(LPlacaLimpa, '^[A-Z]{3}[0-9][A-Z][0-9]{2}$') then
+    Exit(True);
+
+  Result := False;
+end;
+
+{ TCarro }
+
+constructor TCarro.Create;
+begin
+  inherited Create;
+  FQtdPortas := 4; // valor padrão
+end;
+
+function TCarro.CalcularSeguro: Currency;
+begin
+  // Retorna 5% do valor da diária × 30
+  Result := (ValorDiaria * 30) * 0.05;
+end;
+
+function TCarro.GetDescricao: string;
+begin
+  Result := Format('%s - %d Portas', [inherited GetDescricao, FQtdPortas]);
+end;
+
+{ TMoto }
+
+constructor TMoto.Create;
+begin
+  inherited Create;
+  FCilindradas := 125; // valor padrão
+end;
+
+function TMoto.CalcularSeguro: Currency;
+begin
+  // Retorna 8% do valor da diária × 30
+  Result := (ValorDiaria * 30) * 0.08;
+end;
+
+function TMoto.GetDescricao: string;
+begin
+  Result := Format('%s - %d CC', [inherited GetDescricao, FCilindradas]);
+end;
+
+{ TCaminhao }
+
+constructor TCaminhao.Create;
+begin
+  inherited Create;
+  FCargaMaxima := 0.0;
+end;
+
+function TCaminhao.CalcularSeguro: Currency;
+begin
+  // Retorna 10% do valor da diária × 30
+  Result := (ValorDiaria * 30) * 0.10;
+end;
+
+function TCaminhao.GetDescricao: string;
+begin
+  Result := Format('%s - Carga Máx: %n Ton', [inherited GetDescricao, FCargaMaxima]);
+end;
+
+end.

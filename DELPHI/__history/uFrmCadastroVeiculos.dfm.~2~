@@ -1,0 +1,286 @@
+object frmCadastroVeiculos: TfrmCadastroVeiculos
+  Left = 0
+  Top = 0
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = 'Cadastro de Ve'#237'culo'
+  ClientHeight = 440
+  ClientWidth = 500
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  Font.Style = []
+  OldCreateOrder = False
+  Position = poScreenCenter
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnShow = FormShow
+  PixelsPerInch = 96
+  TextHeight = 15
+  object pnlHeader: TPanel
+    Left = 0
+    Top = 0
+    Width = 500
+    Height = 60
+    Align = alTop
+    BevelOuter = bvNone
+    Color = 6245170
+    ParentBackground = False
+    TabOrder = 0
+    object lblTitle: TLabel
+      Left = 20
+      Top = 18
+      Width = 176
+      Height = 25
+      Caption = 'Cadastro de Ve'#237'culo'
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWhite
+      Font.Height = -19
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+  end
+  object pnlFooter: TPanel
+    Left = 0
+    Top = 390
+    Width = 500
+    Height = 50
+    Align = alBottom
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    TabOrder = 1
+    object btnNovo: TButton
+      Left = 20
+      Top = 12
+      Width = 85
+      Height = 28
+      Caption = '&Novo'
+      TabOrder = 0
+      OnClick = btnNovoClick
+    end
+    object btnSalvar: TButton
+      Left = 115
+      Top = 12
+      Width = 85
+      Height = 28
+      Caption = '&Salvar'
+      TabOrder = 1
+      OnClick = btnSalvarClick
+    end
+    object btnCancelar: TButton
+      Left = 210
+      Top = 12
+      Width = 85
+      Height = 28
+      Caption = '&Cancelar'
+      TabOrder = 2
+      OnClick = btnCancelarClick
+    end
+    object btnExcluir: TButton
+      Left = 395
+      Top = 12
+      Width = 85
+      Height = 28
+      Caption = '&Excluir'
+      TabOrder = 3
+      OnClick = btnExcluirClick
+    end
+  end
+  object pnlContent: TPanel
+    Left = 0
+    Top = 60
+    Width = 500
+    Height = 330
+    Align = alClient
+    BevelOuter = bvNone
+    TabOrder = 2
+    object lblId: TLabel
+      Left = 20
+      Top = 20
+      Width = 14
+      Height = 15
+      Caption = 'ID:'
+    end
+    object lblTipo: TLabel
+      Left = 140
+      Top = 20
+      Width = 26
+      Height = 15
+      Caption = 'Tipo:'
+    end
+    object lblPlaca: TLabel
+      Left = 340
+      Top = 20
+      Width = 31
+      Height = 15
+      Caption = 'Placa:'
+    end
+    object lblMarca: TLabel
+      Left = 20
+      Top = 80
+      Width = 36
+      Height = 15
+      Caption = 'Marca:'
+    end
+    object lblModelo: TLabel
+      Left = 260
+      Top = 80
+      Width = 44
+      Height = 15
+      Caption = 'Modelo:'
+    end
+    object lblAno: TLabel
+      Left = 20
+      Top = 140
+      Width = 25
+      Height = 15
+      Caption = 'Ano:'
+    end
+    object lblValorDiaria: TLabel
+      Left = 140
+      Top = 140
+      Width = 78
+      Height = 15
+      Caption = 'Valor da Di'#225'ria:'
+    end
+    object edtId: TEdit
+      Left = 20
+      Top = 40
+      Width = 100
+      Height = 23
+      ReadOnly = True
+      TabOrder = 0
+      Text = 'Novo'
+    end
+    object cboTipo: TComboBox
+      Left = 140
+      Top = 40
+      Width = 180
+      Height = 23
+      Style = csDropDownList
+      ItemIndex = 0
+      TabOrder = 1
+      Text = 'Carro'
+      OnChange = cboTipoChange
+      Items.Strings = (
+        'Carro'
+        'Moto'
+        'Caminh'#227'o')
+    end
+    object edtPlaca: TEdit
+      Left = 340
+      Top = 40
+      Width = 140
+      Height = 23
+      MaxLength = 8
+      TabOrder = 2
+    end
+    object edtMarca: TEdit
+      Left = 20
+      Top = 100
+      Width = 220
+      Height = 23
+      TabOrder = 3
+    end
+    object edtModelo: TEdit
+      Left = 260
+      Top = 100
+      Width = 220
+      Height = 23
+      TabOrder = 4
+    end
+    object edtAno: TEdit
+      Left = 20
+      Top = 160
+      Width = 100
+      Height = 23
+      MaxLength = 4
+      TabOrder = 5
+    end
+    object edtValorDiaria: TEdit
+      Left = 140
+      Top = 160
+      Width = 140
+      Height = 23
+      TabOrder = 6
+    end
+    object gbCarro: TGroupBox
+      Left = 20
+      Top = 210
+      Width = 460
+      Height = 90
+      Caption = ' Propriedades do Carro '
+      TabOrder = 7
+      object lblQtdPortas: TLabel
+        Left = 20
+        Top = 30
+        Width = 117
+        Height = 15
+        Caption = 'Quantidade de Portas:'
+      end
+      object cboQtdPortas: TComboBox
+        Left = 20
+        Top = 50
+        Width = 120
+        Height = 23
+        Style = csDropDownList
+        ItemIndex = 1
+        TabOrder = 0
+        Text = '4'
+        Items.Strings = (
+          '2'
+          '4')
+      end
+    end
+    object gbMoto: TGroupBox
+      Left = 20
+      Top = 210
+      Width = 460
+      Height = 90
+      Caption = ' Propriedades da Moto '
+      TabOrder = 8
+      Visible = False
+      object lblCilindradas: TLabel
+        Left = 20
+        Top = 30
+        Width = 62
+        Height = 15
+        Caption = 'Cilindradas:'
+      end
+      object edtCilindradas: TEdit
+        Left = 20
+        Top = 50
+        Width = 150
+        Height = 23
+        TabOrder = 0
+      end
+    end
+    object gbCaminhao: TGroupBox
+      Left = 20
+      Top = 210
+      Width = 460
+      Height = 90
+      Caption = ' Propriedades do Caminh'#227'o '
+      TabOrder = 9
+      Visible = False
+      object lblCargaMaxima: TLabel
+        Left = 20
+        Top = 30
+        Width = 143
+        Height = 15
+        Caption = 'Carga M'#225'xima (Toneladas):'
+      end
+      object edtCargaMaxima: TEdit
+        Left = 20
+        Top = 50
+        Width = 150
+        Height = 23
+        TabOrder = 0
+      end
+    end
+  end
+end

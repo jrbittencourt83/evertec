@@ -1,0 +1,15 @@
+program Guarani;
+
+uses
+  Vcl.Forms,
+  Guarani.View.Principal in 'View\Guarani.View.Principal.pas' {FormPrincipal},
+  Guarani.View.Clientes in 'View\Guarani.View.Clientes.pas' {FormClientes};
+
+{$R *.res}
+
+begin
+  Application.Initialize;
+  Application.MainFormOnTaskbar := True;
+  Application.CreateForm(TFormPrincipal, FormPrincipal);
+  Application.Run;
+end.

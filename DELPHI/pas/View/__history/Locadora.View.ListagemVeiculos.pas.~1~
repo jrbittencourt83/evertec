@@ -1,0 +1,438 @@
+﻿unit Locadora.View.ListagemVeiculos;
+
+(*
+  ufrmListagemVeiculos.pas
+  ------------------------
+  Listagem de veículos usando TFDQuery direto no banco.
+
+  Campos calculados (ValorSeguro, Descricao) são computados no evento
+  OnCalcFields via polimorfismo, sem persistent fields declarados em código.
+  O FireDAC opera em modo de campos dinâmicos (FieldDefs vazio no DFM),
+  portanto TODOS os campos do SELECT ficam acessíveis normalmente,
+  incluindo TIPO_VEICULO, NO_PORTAS, NO_CILINDRADAS e VL_CARGA_MAXIMA.
+*)
+
+interface
+
+uses
+  Winapi.Windows,
+  Winapi.Messages,
+  System.SysUtils,
+  System.Variants,
+  System.Classes,
+  System.Generics.Collections,
+  Vcl.Graphics,
+  Vcl.Controls,
+  Vcl.Forms,
+  Vcl.Dialogs,
+  Vcl.Grids,
+  Vcl.DBGrids,
+  Vcl.StdCtrls,
+  Vcl.ExtCtrls,
+  Data.DB,
+  FireDAC.Stan.Intf,
+  FireDAC.Stan.Option,
+  FireDAC.Stan.Param,
+  FireDAC.Stan.Error,
+  FireDAC.Comp.Client,
+  FireDAC.DApt,
+  Locadora.Model.Veiculo,
+  Locadora.Model.Factory,
+  Locadora.Controller.Conexao,
+  Locadora.Model.Conexao,
+  Locadora.View.CadastroVeiculos,
+  FireDAC.DatS,
+  FireDAC.Phys.Intf,
+  FireDAC.DApt.Intf,
+  FireDAC.Stan.Async,
+  FireDAC.Comp.DataSet, System.ImageList, Vcl.ImgList;
+
+type
+  TfrmListagemVeiculos = class(TForm)
+    pnlHeader  : TPanel;
+    lblTitle   : TLabel;
+    pnlFilter  : TPanel;
+    lblFiltroTipo: TLabel;
+    cboFiltroTipo: TComboBox;
+    pnlFooter  : TPanel;
+    btnNovo    : TButton;
+    btnEditar  : TButton;
+    btnExcluir : TButton;
+    btnFechar  : TButton;
+    dbgVeiculos: TDBGrid;
+    qryVeiculos: TFDQuery;
+    dsVeiculos : TDataSource;
+    ImageList1: TImageList;
+
+    procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure FormShow(Sender: TObject);
+    procedure cboFiltroTipoChange(Sender: TObject);
+    procedure btnNovoClick(Sender: TObject);
+    procedure btnEditarClick(Sender: TObject);
+    procedure btnExcluirClick(Sender: TObject);
+    procedure btnFecharClick(Sender: TObject);
+    procedure dbgVeiculosDblClick(Sender: TObject);
+  private
+    FController: TVeiculoController;
+    procedure AtualizarGrid;
+    procedure qryVeiculosCalcFields(DataSet: TDataSet);
+    procedure AddBCDField(const AName: string; ASize: Integer = 2);
+  end;
+
+var
+  frmListagemVeiculos: TfrmListagemVeiculos;
+
+implementation
+
+{$R *.dfm}
+
+{ ══════════════════════════════════════════════════════════════
+  FormCreate / FormDestroy
+══════════════════════════════════════════════════════════════ }
+
+{procedure TfrmListagemVeiculos.FormCreate(Sender: TObject);
+begin
+  FController := TVeiculoController.Create;
+
+  // Vincula à conexão do DataModule
+  qryVeiculos.Connection := dmVeiculo.FDConnection;
+
+  // Registra OnCalcFields ANTES do primeiro Open.
+  // Como NÃO criamos nenhum TField em código (sem persistent fields),
+  // o FireDAC gera campos dinâmicos para todas as colunas do SELECT,
+  // inclusive TIPO_VEICULO, NO_PORTAS etc. — sem o erro "field not found".
+  // Os dois campos calculados (ValorSeguro, Descricao) são adicionados
+  // automaticamente pelo FireDAC quando encontra fkCalculated no evento.
+  qryVeiculos.OnCalcFields := qryVeiculosCalcFields;
+end;}
+
+{procedure TfrmListagemVeiculos.FormCreate(Sender: TObject);
+var
+  LField: TStringField;
+begin
+  FController := TVeiculoController.Create;
+  qryVeiculos.Connection := dmVeiculo.FDConnection;
+
+  // Cria o campo calculado TipoDescricao antes do primeiro Open
+  LField := TStringField.Create(qryVeiculos);
+  LField.FieldName  := 'TipoDescricao';
+  LField.FieldKind  := fkCalculated;
+  LField.Size       := 10;
+  LField.DataSet    := qryVeiculos;
+
+  qryVeiculos.OnCalcFields := qryVeiculosCalcFields;
+end;}
+
+procedure TfrmListagemVeiculos.FormCreate(Sender: TObject);
+
+  // Helper local para não repetir código
+  procedure AddIntField(const AName: string);
+  var F: TIntegerField;
+  begin
+    F := TIntegerField.Create(qryVeiculos);
+    F.FieldName := AName;
+    F.FieldKind := fkData;
+    F.DataSet   := qryVeiculos;
+  end;
+
+  procedure AddStrField(const AName: string; ASize: Integer);
+  var F: TStringField;
+  begin
+    F := TStringField.Create(qryVeiculos);
+    F.FieldName := AName;
+    F.FieldKind := fkData;
+    F.Size      := ASize;
+    F.DataSet   := qryVeiculos;
+  end;
+
+  procedure AddCurrField(const AName: string);
+  var F: TCurrencyField;
+  begin
+    F := TCurrencyField.Create(qryVeiculos);
+    F.FieldName := AName;
+    F.FieldKind := fkData;
+    F.DataSet   := qryVeiculos;
+  end;
+
+  procedure AddCalcStrField(const AName: string; ASize: Integer);
+  var F: TStringField;
+  begin
+    F := TStringField.Create(qryVeiculos);
+    F.FieldName := AName;
+    F.FieldKind := fkCalculated;
+    F.Size      := ASize;
+    F.DataSet   := qryVeiculos;
+  end;
+
+  procedure AddCalcFloatField(const AName: string);
+  var F: TFloatField;
+  begin
+    F := TFloatField.Create(qryVeiculos);
+    F.FieldName := AName;
+    F.FieldKind := fkCalculated;
+    F.DataSet   := qryVeiculos;
+    F.DisplayFormat := '#,##0.00';  // <- direto no F, sem cast
+  end;
+
+begin
+  FController := TVeiculoController.Create;
+  qryVeiculos.Connection := dmVeiculo.FDConnection;
+
+  // ── Campos de dados (fkData) ── todos que o OnCalcFields ou a grid usam
+  AddIntField  ('ID_VEICULO');
+  AddStrField  ('TIPO_VEICULO',    1);
+  AddStrField  ('PLACA',           8);
+  AddStrField  ('MARCA',          50);
+  AddStrField  ('MODELO',         50);
+  AddIntField  ('NO_ANO');
+  AddBCDField('VL_DIARIA', 2);  // DECIMAL(?,2) no banco → 2 casas decimais
+  AddIntField  ('NO_PORTAS');
+  AddIntField  ('NO_CILINDRADAS');
+  AddBCDField('VL_CARGA_MAXIMA', 2);  // ajuste o 2 se as casas decimais forem diferentes
+
+  // ── Campos calculados (fkCalculated) ──
+  AddCalcStrField  ('TipoDescricao', 10);
+  AddCalcStrField  ('Descricao',    200);
+  AddCalcFloatField('ValorSeguro');
+
+  qryVeiculos.OnCalcFields := qryVeiculosCalcFields;
+end;
+
+procedure TfrmListagemVeiculos.FormDestroy(Sender: TObject);
+begin
+  FController.Free;
+end;
+
+{ ══════════════════════════════════════════════════════════════
+  OnCalcFields — computa ValorSeguro e Descricao por polimorfismo
+══════════════════════════════════════════════════════════════ }
+
+{procedure TfrmListagemVeiculos.qryVeiculosCalcFields(DataSet: TDataSet);
+var
+  LVeiculo: TVeiculo;
+begin
+  // TVeiculoFactory cria o subtipo certo (TCarro / TMoto / TCaminhao)
+  // a partir do discriminador TIPO_VEICULO ('C', 'M', 'T')
+  LVeiculo := TVeiculoFactory.CriarVeiculo(DataSet.FieldByName('TIPO_VEICULO').AsString);
+  try
+    LVeiculo.Placa       := DataSet.FieldByName('PLACA').AsString;
+    LVeiculo.Marca       := DataSet.FieldByName('MARCA').AsString;
+    LVeiculo.Modelo      := DataSet.FieldByName('MODELO').AsString;
+    LVeiculo.Ano         := DataSet.FieldByName('NO_ANO').AsInteger;
+    LVeiculo.ValorDiaria := DataSet.FieldByName('VL_DIARIA').AsCurrency;
+
+    if LVeiculo is TCarro then
+      TCarro(LVeiculo).QtdPortas      := DataSet.FieldByName('NO_PORTAS').AsInteger
+    else if LVeiculo is TMoto then
+      TMoto(LVeiculo).Cilindradas     := DataSet.FieldByName('NO_CILINDRADAS').AsInteger
+    else if LVeiculo is TCaminhao then
+      TCaminhao(LVeiculo).CargaMaxima := DataSet.FieldByName('VL_CARGA_MAXIMA').AsFloat;
+
+    // Campos calculados — escritos via FieldByName nos campos fkCalculated
+    // que o FireDAC cria automaticamente ao detectar o OnCalcFields atribuído
+    DataSet.FieldByName('ValorSeguro').AsFloat := LVeiculo.CalcularSeguro;
+    DataSet.FieldByName('Descricao').AsString  := LVeiculo.GetDescricao;
+  finally
+    LVeiculo.Free;
+  end;
+end;}
+
+procedure TfrmListagemVeiculos.qryVeiculosCalcFields(DataSet: TDataSet);
+var
+  LVeiculo: TVeiculo;
+  LTipoDesc: string;
+begin
+  LVeiculo := TVeiculoFactory.CriarVeiculo(
+                DataSet.FieldByName('TIPO_VEICULO').AsString);
+  try
+    LVeiculo.Placa       := DataSet.FieldByName('PLACA').AsString;
+    LVeiculo.Marca       := DataSet.FieldByName('MARCA').AsString;
+    LVeiculo.Modelo      := DataSet.FieldByName('MODELO').AsString;
+    LVeiculo.Ano         := DataSet.FieldByName('NO_ANO').AsInteger;
+    LVeiculo.ValorDiaria := DataSet.FieldByName('VL_DIARIA').AsCurrency;
+
+    if LVeiculo is TCarro then
+    begin
+      TCarro(LVeiculo).QtdPortas := DataSet.FieldByName('NO_PORTAS').AsInteger;
+      LTipoDesc := 'Carro';
+    end
+    else if LVeiculo is TMoto then
+    begin
+      TMoto(LVeiculo).Cilindradas := DataSet.FieldByName('NO_CILINDRADAS').AsInteger;
+      LTipoDesc := 'Moto';
+    end
+    else if LVeiculo is TCaminhao then
+    begin
+      TCaminhao(LVeiculo).CargaMaxima := DataSet.FieldByName('VL_CARGA_MAXIMA').AsFloat;
+      LTipoDesc := 'Caminhão';
+    end;
+
+    DataSet.FieldByName('ValorSeguro').AsFloat  := LVeiculo.CalcularSeguro;
+    //DataSet.FieldByName('Descricao').AsString   := LVeiculo.GetDescricao;
+    DataSet.FieldByName('TipoDescricao').AsString := LTipoDesc;  // <-- novo
+  finally
+    LVeiculo.Free;
+  end;
+end;
+
+{ ══════════════════════════════════════════════════════════════
+  AtualizarGrid
+══════════════════════════════════════════════════════════════ }
+
+procedure TfrmListagemVeiculos.AddBCDField(const AName: string; ASize: Integer = 2);
+var F: TBCDField;
+begin
+  F := TBCDField.Create(qryVeiculos);
+  F.FieldName := AName;
+  F.FieldKind := fkData;
+  F.Size      := ASize;   // casas decimais — deve bater com o DECIMAL(p,s) do banco
+  F.DisplayFormat := '#,##0.00';   // <- formata como 1.250,00
+  F.DataSet   := qryVeiculos;
+end;
+procedure TfrmListagemVeiculos.AtualizarGrid;
+var
+  LTipoFiltro: string;
+  LSQL       : string;
+begin
+  qryVeiculos.Close;
+
+  LTipoFiltro := '';
+  case cboFiltroTipo.ItemIndex of
+    1: LTipoFiltro := 'C';   // Carro
+    2: LTipoFiltro := 'M';   // Moto
+    3: LTipoFiltro := 'T';   // Caminhão
+  end;
+
+  // Seleciona as colunas originais do banco (nomes reais) —
+  // os aliases amigáveis são calculados/exibidos via grid columns no DFM.
+  // TIPO_VEICULO, NO_PORTAS, NO_CILINDRADAS e VL_CARGA_MAXIMA precisam
+  // estar aqui para o OnCalcFields poder lê-los.
+  LSQL :=
+    'SELECT ID_VEICULO, TIPO_VEICULO, PLACA, MARCA, MODELO, ' +
+    '       NO_ANO, VL_DIARIA, NO_PORTAS, NO_CILINDRADAS, VL_CARGA_MAXIMA ' +
+    'FROM   Veiculos ' +
+    'WHERE  SN_ATIVO = ''S'' ';
+
+  if LTipoFiltro <> '' then
+    LSQL := LSQL + 'AND TIPO_VEICULO = :TIPO_VEICULO ';
+
+  LSQL := LSQL + 'ORDER BY MARCA, MODELO';
+
+  qryVeiculos.SQL.Text := LSQL;
+
+  if LTipoFiltro <> '' then
+    qryVeiculos.ParamByName('TIPO_VEICULO').AsString := LTipoFiltro;
+
+  try
+    qryVeiculos.Open;
+  except
+    on E: Exception do
+      ShowMessage('Erro ao carregar veículos: ' + E.Message);
+  end;
+end;
+
+{ ══════════════════════════════════════════════════════════════
+  Eventos de formulário e filtro
+══════════════════════════════════════════════════════════════ }
+
+procedure TfrmListagemVeiculos.FormShow(Sender: TObject);
+begin
+  cboFiltroTipo.ItemIndex := 0;
+  AtualizarGrid;
+end;
+
+procedure TfrmListagemVeiculos.cboFiltroTipoChange(Sender: TObject);
+begin
+  AtualizarGrid;
+end;
+
+{ ══════════════════════════════════════════════════════════════
+  Botões
+══════════════════════════════════════════════════════════════ }
+
+procedure TfrmListagemVeiculos.btnNovoClick(Sender: TObject);
+var
+  LFrm: TfrmCadastroVeiculos;
+begin
+  LFrm := TfrmCadastroVeiculos.Create(Self);
+  try
+    if LFrm.ShowModal = mrOk then
+      AtualizarGrid;
+  finally
+    LFrm.Free;
+  end;
+end;
+
+procedure TfrmListagemVeiculos.btnEditarClick(Sender: TObject);
+var
+  LFrm: TfrmCadastroVeiculos;
+  LId : Integer;
+begin
+  if (qryVeiculos.RecordCount = 0) or qryVeiculos.IsEmpty then
+  begin
+    ShowMessage('Selecione um veículo para editar.');
+    Exit;
+  end;
+
+  LId := qryVeiculos.FieldByName('ID_VEICULO').AsInteger;
+  if LId <= 0 then
+  begin
+    ShowMessage('Registro inválido. Clique sobre um veículo na lista.');
+    Exit;
+  end;
+
+  LFrm := TfrmCadastroVeiculos.Create(Self);
+  try
+    LFrm.CarregarVeiculo(LId);
+    if LFrm.ShowModal = mrOk then
+      AtualizarGrid;
+  finally
+    LFrm.Free;
+  end;
+end;
+
+procedure TfrmListagemVeiculos.btnExcluirClick(Sender: TObject);
+var
+  LId: Integer;
+begin
+  if (qryVeiculos.RecordCount = 0) or qryVeiculos.IsEmpty then
+  begin
+    ShowMessage('Selecione um veículo para excluir.');
+    Exit;
+  end;
+
+  LId := qryVeiculos.FieldByName('ID_VEICULO').AsInteger;
+  if LId <= 0 then
+  begin
+    ShowMessage('Registro inválido. Clique sobre um veículo na lista.');
+    Exit;
+  end;
+
+  if MessageDlg('Deseja realmente excluir o veículo selecionado?',
+                mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+  begin
+    try
+      if FController.Excluir(LId) then
+      begin
+        ShowMessage('Veículo excluído com sucesso!');
+        AtualizarGrid;
+      end;
+    except
+      on E: Exception do
+        ShowMessage(E.Message);
+    end;
+  end;
+end;
+
+procedure TfrmListagemVeiculos.btnFecharClick(Sender: TObject);
+begin
+  Close;
+end;
+
+procedure TfrmListagemVeiculos.dbgVeiculosDblClick(Sender: TObject);
+begin
+  btnEditarClick(Sender);
+end;
+
+end.
